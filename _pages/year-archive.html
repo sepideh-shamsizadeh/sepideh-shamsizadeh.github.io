@@ -20,6 +20,23 @@ redirect_from:
   <a class="button" href="{{ base_path }}/feed.xml"><i class="fas fa-rss" aria-hidden="true"></i> RSS</a>
 </div>
 
+<h2 class="archive__subtitle">engineering journal · on this site</h2>
+<div class="post-grid">
+{% for post in site.posts %}{% if post.layout == 'technical-article' and post.medium_url == nil %}
+  <article class="post-card">
+    <a class="post-card__media" href="{{ post.url | relative_url }}" tabindex="-1" aria-hidden="true">
+      <img src="{{ post.image | relative_url }}" alt="" loading="lazy" width="960" height="540">
+    </a>
+    <div class="post-card__body">
+      <p class="post-card__meta"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time>{% if post.topic %} · {{ post.topic }}{% endif %}</p>
+      <h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3>
+      <p>{{ post.excerpt | strip_html | strip }}</p>
+      <a class="post-card__more" href="{{ post.url | relative_url }}">Read journal ↗</a>
+    </div>
+  </article>
+{% endif %}{% endfor %}
+</div>
+
 <h2 class="archive__subtitle">articles · on medium</h2>
 <div class="post-grid">
 {% for post in site.posts %}{% if post.medium_url %}
