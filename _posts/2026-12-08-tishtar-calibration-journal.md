@@ -127,7 +127,29 @@ My camera and single-beam TFmini share a pan-tilt mechanism. Before trying to es
 
 The setup uses a Raspberry Pi 4, an IMX219 camera with NoIR tuning, TFmini firmware 2.4.3, Ubuntu 24.04.3, and a custom libcamera 0.5.2 stack. For this experiment the base and pan-tilt remained stationary.
 
+### Seeing the interference
+
+The bright white-purple pattern is not just an abstract concern. In my camera frames, it is visible on the wall near the ceiling light and on the keyboard. A separate view of the wall shows no visible pattern. These are illustrative observations from the workbench, not a registered before-and-after pair; the framing differs and the individual acquisition metadata was not supplied with these three images.
+
+{% include article/figure.html src="/images/blog/calibration/wall-ir.webp" alt="Camera view of a wall with a cluster of bright white-purple dots above a ceiling lamp" caption="Camera observation: a visible infrared-pattern artifact on the wall." %}
+
+{% include article/figure.html src="/images/blog/calibration/keyboard-ir.webp" alt="Camera view of a keyboard with a bright purple-white spot on the keys" caption="Camera observation: a concentrated bright artifact on the keyboard." %}
+
+{% include article/figure.html src="/images/blog/calibration/wall-no-visible-ir.webp" alt="Camera view of the wall and ceiling lamp without a visible dot pattern" caption="Separate wall view without a visible pattern. The camera frames are resized and compressed for display; quantitative analysis uses the saved raw dataset." %}
+
+### Which solutions could work?
+
+I considered an optical barrier to reduce direct coupling between the sensors, and a GPIO-controlled load switch to control TFmini power. These are design alternatives, not verified modifications; a barrier alone cannot prevent reflected infrared light from entering the camera, and power cycling would introduce startup and timing constraints.
+
+{% include article/figure.html src="/images/blog/calibration/mounting-barrier.svg" alt="IMX219 and TFmini on a shared pan-tilt platform with a proposed optical barrier" caption="Concept sketch: an optical barrier between the two sensors." %}
+
+{% include article/figure.html src="/images/blog/calibration/power-switch.svg" alt="Raspberry Pi GPIO controlling a load switch for the TFmini 5 V supply, with UART communication" caption="Concept sketch: switched sensor power, not the implemented bench solution." %}
+
+Instead, I chose to investigate UART-controlled single measurements, so the camera and range acquisition could be sequenced without power cycling.
+
 The first challenge was changing the range sensor from continuous streaming to a controlled, single-trigger mode. I kept the experimental interface separate from the existing ROS 2 range publisher and used a single UART owner.
+
+{% include article/figure.html src="/images/blog/calibration/diagnostic-flow.svg" alt="Flow from continuous operation to zero-hertz mode and single-trigger measurements with image checks" caption="The diagnostic sequence: compare continuous, idle and triggered operation." %}
 
 ### Phase 2 — Is triggered acquisition reliable?
 
@@ -169,9 +191,13 @@ Experiment B used colour gains of (1.5, 1.5) and a reported frame duration of 33
 
 The continuous mode produced a detectable image change, while neither triggered run contained a frame classified as affected by the diagnostic. I also reviewed Experiment B visually.
 
-This is encouraging, but it is not proof that triggered operation removes all possible interference. The threshold can miss weak features, and motion, reflectance, exposure, ambient flicker and the camera ISP may affect the metric. The original PNGs are kept on the Pi; the figures here visualize recorded measurements rather than replacing the original frames with synthetic photographs.
+This is encouraging, but it is not proof that triggered operation removes all possible interference. The threshold can miss weak features, and motion, reflectance, exposure, ambient flicker and the camera ISP may affect the metric. The original dataset PNGs remain on the Pi; the three workbench images above are display copies of supplied camera observations, and the quantitative charts visualize the recorded measurements.
 
 ### A delay in code is not a delay in the physical world
+
+{% include article/figure.html src="/images/blog/calibration/trigger-timing.svg" alt="Conceptual timing diagram showing TFmini trigger events and separate camera exposures" caption="Intended sequential acquisition, shown schematically rather than as a measured electrical trace." %}
+
+{% include article/figure.html src="/images/blog/calibration/frame-timing.svg" alt="Camera frame windows and TFmini acquisition events on a millisecond timeline" caption="Illustrative frame cadence and range events; actual timing must be checked using recorded metadata." %}
 
 The next surprise was timing. I requested a guard after a valid UART response and accepted a camera frame only if its estimated first-row exposure started after that cutoff. Queued requests were rejected; queue reuse was disabled.
 
@@ -190,6 +216,12 @@ On this camera stack, the first-row exposure start is estimated from the host fr
 A 5 ms guard with the first-row exposure check is therefore a **provisional engineering choice**, not a proven minimum or optimal delay. It yielded no detected artifacts in 50 shots in each experiment, but a faster measured gap, a moving robot, or different lighting may change the result. Direct optical timing measurements would require independent instrumentation such as a photodiode.
 
 [Phase 3 methodology, timing model, raw-data organization and reproduction commands](https://github.com/sepideh-shamsizadeh/tishtar-robot/blob/feature/triggered-tfmini-calibration/docs/validation/calibration-phase-3.md).
+
+## The calibration tool I want to build next
+
+The longer-term architecture separates a Mac calibration client from a persistent Raspberry Pi hardware server. The Pi owns the camera, servo and UART interfaces and schedules acquisition; the Mac provides the graphical interface, checkerboard detection, dataset handling and evaluation. This is the proposed architecture, not a claim that the full client-server system is already implemented.
+
+{% include article/figure.html src="/images/blog/calibration/client-server.svg" alt="Proposed Mac calibration client connected to a Raspberry Pi acquisition scheduler controlling camera, pan-tilt and TFmini" caption="Planned calibration tool architecture." %}
 
 ## Where I stopped — and why
 
