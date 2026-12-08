@@ -58,3 +58,14 @@
   evidence_url: '#builder-results'
   issue_url: https://github.com/sepideh-shamsizadeh/tishtar-robot/issues/6
   next: Publish the script, calibrate limits and implement the ROS 2 interface.
+
+- id: ir-calib
+  date: '2026-12-08'
+  log: "triggered TFmini and camera interference diagnostic — 900 frames"
+  title: Before geometric calibration
+  challenge: Check active infrared interference and acquisition timing.
+  tools: IMX219 · TFmini · Picamera2 · Python
+  summary: Two stationary experiments compared continuous and triggered acquisition.
+  result: No threshold-detected artifacts in 500 triggered frames; geometric calibration remains pending.
+  evidence_url: https://sepideh.io/blog/tishtar-calibration-journal/
+  next: Validate intrinsic parameters, range accuracy and sensor transforms.
